@@ -76,20 +76,35 @@ async function rpc(name: string, args: Record<string, unknown>) {
 }
 
 // ---- Claude ----
-async function claude(model: string, prompt: string, maxTokens: number) {
+// Claude answers through a "reply" tool, so the API hands back a ready-made object
+// instead of text we have to parse (a stray quote mark in a recipe used to break it).
+// If anything still goes wrong, it tries once more before giving up.
+async function claudeOnce(model: string, prompt: string, maxTokens: number) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("no key");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-    body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: "user", content: prompt }] }),
+    body: JSON.stringify({
+      model, max_tokens: maxTokens,
+      tools: [{ name: "reply", description: "Send your answer, in exactly the JSON shape the instructions describe.", input_schema: { type: "object" } }],
+      tool_choice: { type: "auto" },
+      messages: [{ role: "user", content: prompt + "\n\nSend your answer using the reply tool." }],
+    }),
   });
   if (!r.ok) throw new Error("claude " + r.status + " " + (await r.text()).slice(0, 300));
   const d = await r.json();
+  const used = (d.content || []).find((c: { type: string; name?: string }) => c.type === "tool_use" && c.name === "reply");
+  if (used && used.input && typeof used.input === "object" && Object.keys(used.input).length) return used.input;
   const text = (d.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
-  if (a < 0 || b < a) throw new Error("no json");
+  if (a < 0 || b < a) throw new Error("no json (stop: " + d.stop_reason + ")");
   return JSON.parse(text.slice(a, b + 1));
+}
+
+async function claude(model: string, prompt: string, maxTokens: number) {
+  try { return await claudeOnce(model, prompt, maxTokens); }
+  catch (e) { console.error("first try failed, trying again:", e); return await claudeOnce(model, prompt, maxTokens); }
 }
 
 // ---- Building the prompts from the checked order form ----
@@ -190,7 +205,7 @@ Deno.serve(async (req) => {
   if (left < 0) return reply(req, 429, { error: "limit_phone" });
 
   try {
-    const data = kind === "split" ? await claude(SPLIT_MODEL, prompt, 400) : await claude(RECIPE_MODEL, prompt, 3000);
+    const data = kind === "split" ? await claude(SPLIT_MODEL, prompt, 400) : await claude(RECIPE_MODEL, prompt, 4000);
     return reply(req, 200, kind === "split" ? data : { ...data, left });
   } catch (e) {
     console.error(e);
