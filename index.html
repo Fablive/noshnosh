@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>noshnosh</title>
+<meta name="description" content="Cook with what you've got. Free recipes from the food you already have. A free community project from the Launchpad Project.">
+<meta name="theme-color" content="#FFE45C">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="noshnosh">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preload" href="fonts/nunito-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Nunito;font-weight:400;font-display:swap;src:url(fonts/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url(fonts/nunito-latin-900-normal.woff2) format("woff2")}
+[hidden]{display:none!important}
+html{padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+/* Layout: one phone-sized column, one screen at a time, big tap targets; a lemon start screen then white screens. Single light look by choice (brand rule: no dark grounds). */
+:root{--lemon:#FFE45C;--cherry:#C8234A;--pine:#1F5E3B;--aub:#3B1F3A;--aubergine:#3B1F3A;--white:#FFFFFF;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+body{margin:0;font-family:Nunito,Arial,sans-serif;background:var(--white);color:var(--aub);font-size:22px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body.start{background:var(--lemon)}
+.screen{display:none;min-height:85vh;padding-block:20px 130px;max-width:600px;margin:0 auto}
+.screen.on{display:block}
+.logo{font-weight:900;line-height:.56;letter-spacing:-1px;margin-bottom:22px}
+.logo .a{color:var(--cherry)}.logo .b{color:var(--pine)}
+#start{background:transparent;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding-bottom:40px}
+#start.on{display:flex}
+#start .logo{font-size:84px}
+#start .logo span{display:block}
+#start .logo .a{position:relative;z-index:2}
+#start .logo .b{margin-left:.56em}
+.tag{font-size:24px;font-weight:800;margin:22px 0 34px}
+h1{color:var(--cherry);font-weight:900;font-size:34px;line-height:1.15;margin:8px 0 6px;text-wrap:balance}
+.sub{margin-bottom:22px}
+.step{font-weight:800;color:var(--pine);font-size:15px}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:22px;font:900 28px Nunito,Arial,sans-serif;background:var(--cherry);color:var(--white);cursor:pointer}
+#start .btn{max-width:420px}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--white);box-shadow:0 -2px 12px rgba(59,31,58,.12)}
+.bar .btn{max-width:600px;margin:0 auto}
+#ingredients{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+#ingredients .bar{position:static;box-shadow:none;background:none;padding:12px 0 0}
+.btn:disabled{opacity:.35}
+.btn:focus-visible,.chip:focus-visible,.back:focus-visible,.people button:focus-visible{outline:4px solid var(--pine);outline-offset:2px}
+.back{background:none;border:0;font:800 17px Nunito,Arial,sans-serif;color:var(--pine);padding:6px 0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px}
+.chip{position:relative;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;min-height:calc(var(--fs,26px)*2.2);white-space:nowrap;border:1px solid var(--aub);border-radius:30px;padding:6px 14px;font:800 var(--fs,26px)/1 Nunito,Arial,sans-serif;text-align:left;background:var(--white);color:var(--aub);cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.chip .em{position:relative;flex:none;width:calc(var(--fs,26px)*1.25);height:calc(var(--fs,26px)*1.25);font-size:calc(var(--fs,26px)*1.1);line-height:1;display:flex;align-items:center;justify-content:center}
+.chip .em svg{width:100%;height:100%}
+.chip.on{background:var(--lemon);border-color:var(--pine)}
+.grid.apps{grid-template-columns:auto minmax(0,1fr)}
+.grid.apps .chip{gap:3px}
+.chip.on .em::after{content:"✓";position:absolute;right:-7px;bottom:-7px;width:20px;height:20px;border-radius:50%;background:var(--pine);color:var(--white);font:900 14px/20px Nunito,Arial,sans-serif;text-align:center}
+
+.label{color:var(--cherry);font-weight:800;font-size:25px;margin:4px 0 12px}
+.people{display:flex;align-items:center;gap:18px;margin-bottom:10px}
+.people button{width:58px;height:58px;border-radius:50%;border:1px solid var(--aub);background:var(--white);font:900 28px Nunito,Arial,sans-serif;color:var(--aub);cursor:pointer}
+.people b{font-size:34px;font-weight:900;min-width:40px;text-align:center;font-variant-numeric:tabular-nums}
+.type{display:flex;gap:10px;margin-bottom:12px}
+.type input,.type textarea{flex:1;resize:none;font:400 var(--fs,22px)/1.2 Nunito,Arial,sans-serif;padding:8px 14px;border:1px solid var(--aub);border-radius:22px;min-width:0;background:var(--white);color:var(--aub)}
+.type button{border:0;border-radius:999px;background:var(--pine);color:var(--white);font:900 var(--fs,22px) Nunito,Arial,sans-serif;padding:0 16px;cursor:pointer}
+.type textarea::placeholder{color:#7a6579}
+.added{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.added span{background:var(--lemon);border-radius:999px;padding:6px 12px;font-weight:800;font-size:var(--fs,22px)}
+.added span button{border:0;background:none;font:900 16px Nunito,Arial,sans-serif;color:var(--cherry);margin-left:6px;cursor:pointer}
+#loading.on{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.pan{width:90px;height:90px;border-radius:50%;background:var(--lemon);margin-bottom:24px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){.pan{animation:none}}
+.card{border:1px solid var(--aub);border-radius:32px;overflow:hidden;margin-bottom:20px}
+.card .top{background:var(--lemon);padding:16px 18px}
+.card h2{font-weight:900;font-size:24px;line-height:1.15}
+.badge{display:inline-block;background:var(--pine);color:var(--white);font-weight:800;font-size:14px;border-radius:999px;padding:3px 12px;margin-bottom:6px}
+.meta{color:var(--pine);font-weight:800;font-size:15px;margin-top:4px}
+.card .body{padding:16px 18px}
+.card h3{font-weight:800;font-size:17px;margin:6px 0}
+.card ol,.card ul{padding-left:22px;margin-bottom:10px}
+.card li{margin-bottom:8px;font-size:22px}
+.allergen{font-weight:800;color:var(--cherry);font-size:15px;margin-top:8px}
+.note{font-size:15px;margin:6px 0 20px}
+.assume{font-weight:800;color:var(--pine);font-size:23px;margin:-8px 0 20px}
+.demo{background:var(--lemon);border-radius:22px;padding:10px 14px;font-size:14px;font-weight:800;margin-bottom:18px}
+.warn{margin:10px 0;padding:12px 14px;border:3px solid var(--cherry);border-radius:26px;font-size:22px;font-weight:800;color:var(--cherry);background:var(--white)}
+.warn .wi+.wi{margin-top:12px;padding-top:12px;border-top:1px solid var(--cherry)}
+.warn button{display:inline-block;margin:8px 8px 0 0;border:0;border-radius:999px;padding:10px 18px;font:900 22px Nunito,Arial,sans-serif;background:var(--lemon);color:var(--aubergine);cursor:pointer}
+.serv{display:flex;align-items:center;gap:14px;margin:0 0 6px;font-size:24px;font-weight:800;color:var(--pine)}
+.serv button{width:52px;height:52px;border-radius:50%;border:0;background:var(--lemon);font:900 32px/1 Nunito,Arial,sans-serif;color:var(--aubergine);cursor:pointer}
+.serv button:disabled{opacity:.35}
+.serv b{min-width:28px;text-align:center;font-size:30px}
+.more{font-size:19px;font-weight:700;color:var(--cherry);margin:0 0 10px}
+.btn2[hidden]{display:none}
+.btn2{display:block;width:100%;max-width:420px;margin-top:14px;border:3px solid var(--pine);border-radius:999px;padding:16px;background:var(--white);color:var(--pine);font:900 24px Nunito,Arial,sans-serif;cursor:pointer}
+.savebtn{display:block;width:100%;margin-top:14px;border:3px solid var(--lemon);border-radius:999px;background:var(--lemon);color:var(--aubergine);font:900 24px Nunito,Arial,sans-serif;padding:12px;cursor:pointer}
+.savebtn.on{background:var(--pine);border-color:var(--pine);color:var(--white)}
+.srow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:0 0 12px;padding:14px 20px;border:1px solid var(--aub);border-radius:28px;background:var(--white);color:var(--aub);font-family:Nunito,Arial,sans-serif;cursor:pointer}
+.srow .nm{flex:1;min-width:0;font-weight:900;font-size:26px;line-height:1.1}
+.srow .mt{display:block;margin-top:4px;font-weight:700;font-size:18px;color:var(--pine)}
+.srow .go{font-weight:900;font-size:34px;color:var(--cherry)}
+.var{margin-top:20px;padding-top:6px;border-top:3px solid var(--lemon)}
+.var textarea{display:block;width:100%;box-sizing:border-box;font:400 24px/1.2 Nunito,Arial,sans-serif;padding:12px 18px;border:1px solid var(--aub);border-radius:26px;resize:none;color:var(--aub);background:var(--white)}
+.btn3{display:block;width:100%;margin-top:10px;border:0;border-radius:999px;background:var(--pine);color:var(--white);font:900 24px Nunito,Arial,sans-serif;padding:14px;cursor:pointer}
+.btn3:disabled{opacity:.6}
+.understood{margin-bottom:16px;font-size:20px}
+.understood .lab{font-weight:800;color:var(--pine);margin-right:6px}
+.pill{display:inline-block;background:var(--lemon);border-radius:999px;padding:3px 10px;margin:0 6px 6px 0;font-weight:800;font-size:20px}
+.kind{font-size:22px;font-weight:800;color:var(--pine);margin:6px 0 20px}
+.logosvg{display:block;width:min(86%,360px);height:auto;margin:0 auto 22px}
+.logosvg .la{fill:var(--cherry)}.logosvg .lb{fill:var(--pine)}
+.mode{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:0 0 14px;padding:18px 20px;border:1px solid var(--aub);border-radius:28px;background:var(--white);color:var(--aub);font-family:Nunito,Arial,sans-serif;cursor:pointer}
+.mode .em{font-size:44px;line-height:1;flex:none}
+.mode b{display:block;font-weight:900;font-size:28px;line-height:1.1}
+.mode small{display:block;font-weight:700;font-size:18px;color:var(--pine);margin-top:4px;white-space:nowrap;overflow:hidden}
+.mode>span:last-child{flex:1;min-width:0}
+.badge.nuts{background:var(--cherry)}.badge+.badge{margin-left:6px}
+.twist{font-weight:800;color:var(--pine);font-size:19px;margin:6px 0}
+.hint{max-width:420px;margin:26px auto 0;padding:14px 18px;border-radius:26px;background:var(--white);font-size:19px;font-weight:800;line-height:1.3;text-align:left}
+.hint button{display:inline-block;margin:10px 10px 0 0;border:0;border-radius:999px;padding:10px 18px;font:900 19px Nunito,Arial,sans-serif;cursor:pointer;background:var(--lemon);color:var(--aub)}
+.hint button.go{background:var(--pine);color:var(--white)}
+.left{font-size:20px;font-weight:800;color:var(--pine);margin:0 0 18px}
+.from{font-size:15px;font-weight:800;color:var(--pine);margin-top:22px}
+</style>
+</head>
+<body>
+
+<section id="start" class="screen on">
+  <svg class="logosvg" role="img" aria-label="noshnosh" viewBox="40 -725 2750 1305" xmlns="http://www.w3.org/2000/svg"><g class="lb"><path transform="translate(550 560) scale(1 -1)" d="M140 -9Q98 -9 75.0 14.0Q52 37 52 81V412Q52 455 74.5 478.0Q97 501 139 501Q181 501 203.0 478.0Q225 455 225 412V365L214 406Q238 453 282.5 478.0Q327 503 384 503Q443 503 481.0 480.5Q519 458 538.0 410.5Q557 363 557 291V81Q557 37 534.0 14.0Q511 -9 468 -9Q425 -9 402.0 14.0Q379 37 379 81V284Q379 329 363.5 348.0Q348 367 318 367Q278 367 254.0 341.5Q230 316 230 273V81Q230 -9 140 -9Z"/><path transform="translate(1144 560) scale(1 -1)" d="M301 -11Q219 -11 158.0 20.0Q97 51 63.0 109.0Q29 167 29 246Q29 306 48.0 353.5Q67 401 103.0 434.5Q139 468 189.0 485.5Q239 503 301 503Q383 503 444.0 472.0Q505 441 538.5 383.5Q572 326 572 246Q572 187 553.0 139.0Q534 91 498.5 57.5Q463 24 412.5 6.5Q362 -11 301 -11ZM301 120Q328 120 349.0 133.5Q370 147 381.5 174.5Q393 202 393 246Q393 313 367.0 342.5Q341 372 301 372Q274 372 253.0 359.0Q232 346 220.0 318.5Q208 291 208 246Q208 180 234.0 150.0Q260 120 301 120Z"/><path transform="translate(1734 560) scale(1 -1)" d="M248 -11Q204 -11 158.5 -4.5Q113 2 76 19Q51 29 40.5 46.0Q30 63 30.5 82.0Q31 101 41.5 116.5Q52 132 69.5 138.5Q87 145 109 137Q151 122 184.5 115.5Q218 109 249 109Q286 109 302.0 119.5Q318 130 318 147Q318 162 307.5 170.0Q297 178 278 181L167 199Q105 210 71.0 244.5Q37 279 37 335Q37 387 66.5 424.5Q96 462 147.5 482.5Q199 503 266 503Q311 503 348.0 496.5Q385 490 420 473Q442 464 451.0 447.0Q460 430 458.0 411.5Q456 393 445.5 377.5Q435 362 417.0 356.5Q399 351 375 359Q342 372 316.5 378.0Q291 384 269 384Q228 384 211.0 373.0Q194 362 194 345Q194 332 203.0 323.5Q212 315 231 312L342 293Q406 283 440.5 249.5Q475 216 475 159Q475 78 413.0 33.5Q351 -11 248 -11Z"/><path transform="translate(2218 560) scale(1 -1)" d="M140 -9Q98 -9 75.0 14.0Q52 37 52 81V624Q52 668 75.0 691.0Q98 714 140 714Q183 714 206.5 691.0Q230 668 230 624V406H214Q238 453 282.5 478.0Q327 503 384 503Q443 503 481.0 480.5Q519 458 538.0 410.5Q557 363 557 291V81Q557 37 534.0 14.0Q511 -9 468 -9Q425 -9 402.0 14.0Q379 37 379 81V284Q379 329 363.5 348.0Q348 367 318 367Q278 367 254.0 341.5Q230 316 230 273V81Q230 -9 140 -9Z"/></g><g class="la"><path transform="translate(0 0) scale(1 -1)" d="M140 -9Q98 -9 75.0 14.0Q52 37 52 81V412Q52 455 74.5 478.0Q97 501 139 501Q181 501 203.0 478.0Q225 455 225 412V365L214 406Q238 453 282.5 478.0Q327 503 384 503Q443 503 481.0 480.5Q519 458 538.0 410.5Q557 363 557 291V81Q557 37 534.0 14.0Q511 -9 468 -9Q425 -9 402.0 14.0Q379 37 379 81V284Q379 329 363.5 348.0Q348 367 318 367Q278 367 254.0 341.5Q230 316 230 273V81Q230 -9 140 -9Z"/><path transform="translate(594 0) scale(1 -1)" d="M301 -11Q219 -11 158.0 20.0Q97 51 63.0 109.0Q29 167 29 246Q29 306 48.0 353.5Q67 401 103.0 434.5Q139 468 189.0 485.5Q239 503 301 503Q383 503 444.0 472.0Q505 441 538.5 383.5Q572 326 572 246Q572 187 553.0 139.0Q534 91 498.5 57.5Q463 24 412.5 6.5Q362 -11 301 -11ZM301 120Q328 120 349.0 133.5Q370 147 381.5 174.5Q393 202 393 246Q393 313 367.0 342.5Q341 372 301 372Q274 372 253.0 359.0Q232 346 220.0 318.5Q208 291 208 246Q208 180 234.0 150.0Q260 120 301 120Z"/><path transform="translate(1184 0) scale(1 -1)" d="M248 -11Q204 -11 158.5 -4.5Q113 2 76 19Q51 29 40.5 46.0Q30 63 30.5 82.0Q31 101 41.5 116.5Q52 132 69.5 138.5Q87 145 109 137Q151 122 184.5 115.5Q218 109 249 109Q286 109 302.0 119.5Q318 130 318 147Q318 162 307.5 170.0Q297 178 278 181L167 199Q105 210 71.0 244.5Q37 279 37 335Q37 387 66.5 424.5Q96 462 147.5 482.5Q199 503 266 503Q311 503 348.0 496.5Q385 490 420 473Q442 464 451.0 447.0Q460 430 458.0 411.5Q456 393 445.5 377.5Q435 362 417.0 356.5Q399 351 375 359Q342 372 316.5 378.0Q291 384 269 384Q228 384 211.0 373.0Q194 362 194 345Q194 332 203.0 323.5Q212 315 231 312L342 293Q406 283 440.5 249.5Q475 216 475 159Q475 78 413.0 33.5Q351 -11 248 -11Z"/><path transform="translate(1668 0) scale(1 -1)" d="M140 -9Q98 -9 75.0 14.0Q52 37 52 81V624Q52 668 75.0 691.0Q98 714 140 714Q183 714 206.5 691.0Q230 668 230 624V406H214Q238 453 282.5 478.0Q327 503 384 503Q443 503 481.0 480.5Q519 458 538.0 410.5Q557 363 557 291V81Q557 37 534.0 14.0Q511 -9 468 -9Q425 -9 402.0 14.0Q379 37 379 81V284Q379 329 363.5 348.0Q348 367 318 367Q278 367 254.0 341.5Q230 316 230 273V81Q230 -9 140 -9Z"/></g></svg>
+  <p class="tag">Cook with what you've got.</p>
+  <button class="btn" onclick="go('mode')">Let's cook</button>
+  <button class="btn2" id="savedBtn" onclick="showSaved()" hidden>My saved recipes</button>
+  <div class="hint" id="hint" hidden></div>
+  <p class="from">A free community project from the Launchpad Project</p>
+</section>
+<section id="saved" class="screen">
+  <button class="back" id="savedBack" onclick="go('start')">‹ Home</button>
+  <h1 id="savedH">Your saved recipes</h1>
+  <p class="kind" id="savedEmpty" hidden>Nothing saved yet. Tap Save on a recipe you like.</p>
+  <div id="savedCards"></div>
+  <div class="bar"><button class="btn" onclick="go('start')">Back to start</button></div>
+</section>
+
+<section id="mode" class="screen">
+  <button class="back" onclick="go('start')">‹ Back</button>
+  <h1>What do you fancy?</h1>
+  <p class="sub">Pick one.</p>
+  <button class="mode" onclick="pickMode('savoury')"><span class="em">🍲</span><span><b>Savoury</b><small>Meals from what you've got</small></span></button>
+  <button class="mode" onclick="pickMode('sweet')"><span class="em">🧁</span><span><b>Sweet treats</b><small>Muffins, biscuits, little puds</small></span></button>
+  <button class="mode" id="xmasBtn" onclick="pickMode('xmas')"><span class="em">🎄</span><span><b>Christmas</b><small>Festive meals with a little twist</small></span></button>
+</section>
+
+<section id="appliances" class="screen">
+  <button class="back" onclick="go('mode')">‹ Back</button>
+  <p class="step">Step 1 of 2</p>
+  <h1>What can you cook with?</h1>
+  <p class="sub" id="appSub">Tap everything you have.</p>
+  <div class="grid apps" id="appGrid"></div>
+  <p class="label" id="pplLab">How many are you cooking for?</p>
+  <div class="people" id="pplRow"><button onclick="ppl(-1)" aria-label="Fewer people">–</button><b id="pplN">1</b><button onclick="ppl(1)" aria-label="More people">+</button></div>
+  <div class="bar"><button class="btn" id="appNext" disabled onclick="go('ingredients')">Next</button></div>
+</section>
+
+<section id="ingredients" class="screen">
+  <button class="back" onclick="go('appliances')">‹ Back</button>
+  <p class="step">Step 2 of 2</p>
+  <h1 id="foodH">What food have you got?</h1>
+  <p class="sub">Tap what you have<br>Then type in everything else you want to use in your recipe.</p>
+  <div class="grid small" id="foodGrid"></div>
+  <div class="type"><textarea id="typed" rows="2" placeholder="What else? Peas, mince, chicken…" oninput="check()" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();addTyped()}"></textarea><button onclick="addTyped()">Add</button></div>
+  <div class="added" id="added"></div>
+  <div class="warn" id="warn" hidden></div>
+  <p class="label">Got any of these in the cupboard?</p>
+  <div class="grid small" id="extraGrid"></div>
+  <p class="assume" id="assumeP">We assume you have salt, oil and water.</p>
+  <div class="bar"><button class="btn" id="foodNext" disabled onclick="cook()">Show me recipes</button></div>
+</section>
+
+<section id="loading" class="screen"><div class="pan"></div><h1>Cooking up ideas…</h1><p>This can take up to half a minute.</p><button class="back" onclick="cancelCook()">‹ Cancel</button></section>
+
+<section id="recipes" class="screen">
+  <button class="back" onclick="go('ingredients')">‹ Change my food</button>
+  <h1>Here's what you can make</h1>
+  <p class="demo" id="demo" hidden></p>
+  <div class="understood" id="understood"></div>
+  <div id="cards"></div>
+  <p class="left" id="left" hidden></p>
+  <div class="bar"><button class="btn" onclick="restart()">Start again</button></div>
+</section>
+
+<script>
+const APPLIANCES=[["Hob","🍳"],["Microwave","⚡"],["Oven","🔥"],["Air fryer","💨"],["Kettle","☕"]];
+const FOODS=[["Rice","🍚"],["Pasta","🍝"],["Eggs","🥚"],["Potatoes","🥔"],["Baked beans","🥫"],["Beans","🫘"],["Onions","🧅"],["Bread","🍞"],["Tinned toms","🥫"],["Tuna","🐟"],["Cheese","🧀"],["Milk","🥛"],["Frozen veg","🥦"],["Tinned veg","🥫"]];
+const MOUND=(c,d,h)=>`<svg viewBox='0 8 64 64' width='56' height='56' aria-hidden='true'><ellipse cx='32' cy='52' rx='27' ry='7' fill='${d}' stroke='#3B1F3A' stroke-width='2.5'/><path d='M9 51 C19 49 25 40 28 29 C30 21 34 21 36 29 C39 40 45 49 55 51 C45 56 19 56 9 51 Z' fill='${c}' stroke='#3B1F3A' stroke-width='2.5' stroke-linejoin='round'/><path d='M29 31 C31 25 33 25 34 31 C35 36 33 40 30 42 C28 38 28 34 29 31 Z' fill='${h}'/></svg>`;
+const EXTRAS=[["Curry",MOUND('#E89B16','#B9760F','#F6C453')],["Chilli","🌶️"],["Pepper",MOUND('#5B4B44','#33292A','#8A7A72')],["Stock","🍲"],["Herbs","🌿"],["Lemon","🍋"],["Soy","🥢"],["Garlic","🧄"]];
+const FESTIVE=true; // set to false after Christmas to hide the Christmassy button
+const SWEET_FOODS=[["Plain flour","🌾"],["SR flour","🌾"],["Sugar","🍬"],["Butter","🧈"],["Eggs","🥚"],["Milk","🥛"],["Oats","🥣"],["Bananas","🍌"],["Apples","🍎"],["Chocolate","🍫"],["Cocoa",MOUND('#6B3E26','#4A2A1A','#8C5A3C')],["Jam","🍓"],["Raisins","🍇"],["Rice","🍚"],["Baking powder",MOUND('#F4F1EA','#D9D3C7','#FFFFFF')],["Baking soda",MOUND('#F4F1EA','#D9D3C7','#FFFFFF')]];
+const SWEET_EXTRAS=[["Cinnamon",MOUND('#B5652B','#8A4A1E','#D08A4E')],["Mixed spice",MOUND('#8B5A2B','#5E3B1C','#B07A45')],["Vanilla","🍦"],["Honey","🐝"],["Lemon","🍋"],["Yoghurt","🥄"],["Custard","🍮"],["Syrup","🍯"]];
+const state={app:new Set(),food:new Set(),extra:new Set(),typed:[],people:1,mode:'savoury'};
+function chips(el,list,set,after){const g=document.getElementById(el);list.forEach(([n,e])=>{const b=document.createElement('button');b.className='chip';b.innerHTML='<span class="em">'+e+'</span><span>'+n+'</span>';b.onclick=()=>{set.has(n)?set.delete(n):set.add(n);b.classList.toggle('on');after()};g.appendChild(b)})}
+function check(){document.getElementById('appNext').disabled=state.app.size===0;document.getElementById('foodNext').disabled=(state.food.size+state.typed.length+(document.getElementById('typed').value.trim()?1:0))===0}
+chips('appGrid',APPLIANCES,state.app,check);
+function buildFood(){const sw=state.mode==='sweet';document.getElementById('foodGrid').replaceChildren();document.getElementById('extraGrid').replaceChildren();state.food.clear();state.extra.clear();chips('foodGrid',sw?SWEET_FOODS:FOODS,state.food,check);chips('extraGrid',sw?SWEET_EXTRAS:EXTRAS,state.extra,()=>{});check()}
+function pickMode(m){
+ if(state.mode!==m){const was=state.mode==='sweet';state.mode=m;if(was!==(m==='sweet')){buildFood();state.typed=[];drawTyped();document.getElementById('typed').value='';document.getElementById('warn').hidden=true;check()}}
+ const sw=m==='sweet';
+ document.getElementById('appSub').textContent=sw?'Tap everything you have. Sweet treats need an oven, air fryer, microwave or hob.':'Tap everything you have.';
+ document.getElementById('pplLab').hidden=sw;document.getElementById('pplRow').hidden=sw;
+ document.getElementById('foodH').textContent=sw?'What have you got for baking?':'What food have you got?';
+ document.getElementById('typed').placeholder=sw?'What else? Nuts, coconut, golden syrup…':'What else? Peas, mince, chicken…';
+ document.getElementById('assumeP').textContent=sw?'We assume you have water and a pinch of salt.':'We assume you have salt, oil and water.';
+ go('appliances')}
+buildFood();document.getElementById('xmasBtn').hidden=!FESTIVE;
+function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');document.body.classList.toggle('start',id==='start');if(id==='start')updSavedBtn();window.scrollTo(0,0);fitAll()}
+function fitGrid(g){let s=34;g.style.setProperty('--fs',s+'px');while(s>16&&[...g.children].some(c=>c.scrollWidth>c.clientWidth+1)){s-=1;g.style.setProperty('--fs',s+'px')}}
+function fitModes(){const s=[...document.querySelectorAll('.mode small')];let f=18;const set=()=>s.forEach(e=>e.style.fontSize=f+'px');set();while(f>12&&s.some(e=>e.scrollWidth>e.clientWidth+1)){f--;set()}}
+function fitAll(){if(document.getElementById('mode').classList.contains('on'))fitModes();document.querySelectorAll('.screen.on .grid').forEach(fitGrid);if(document.getElementById('ingredients').classList.contains('on')){const f=document.getElementById('foodGrid'),x=document.getElementById('extraGrid'),s=Math.min(parseFloat(f.style.getPropertyValue('--fs'))||34,parseFloat(x.style.getPropertyValue('--fs'))||34);f.style.setProperty('--fs',s+'px');x.style.setProperty('--fs',s+'px');document.getElementById('ingredients').style.setProperty('--fs',s+'px')}}
+window.addEventListener('resize',fitAll);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitAll);
+document.body.classList.add('start');
+function ppl(d){state.people=Math.min(8,Math.max(1,state.people+d));document.getElementById('pplN').textContent=state.people}
+function showWarn(list,orig){
+ const w=document.getElementById('warn');w.replaceChildren();
+ const items=(Array.isArray(list)?list:[]).filter(u=>u&&u.text);
+ if(!items.length){w.hidden=true;return}
+ items.forEach(u=>{
+  const t=String(u.text),g=String(u.guess||'').trim();
+  const it=h('div','wi');const done=()=>{it.remove();if(!w.children.length)w.hidden=true};
+  it.appendChild(h('div',null,g?"We weren't sure about \""+t+"\". Did you mean "+g+'?':"We couldn't tell what \""+t+"\" is. Please type it again."));
+  if(g){const b=h('button',null,'Yes, '+g);b.onclick=()=>{if(!state.typed.includes(g))state.typed.push(g);drawTyped();check();done()};it.appendChild(b)}
+  const n=h('button',null,'No, I\'ll type it again');n.onclick=()=>{done();const i=document.getElementById('typed');i.value=t;check();i.focus()};it.appendChild(n);
+  w.appendChild(it)
+ });
+ w.hidden=false}
+let adding=null;
+function addTyped(){
+ const i=document.getElementById('typed');const v=i.value.trim();if(!v)return adding||Promise.resolve();
+ i.value='';
+ const job=(async()=>{
+  let foods=[v],unsure=[];
+  try{
+   {
+    const d=await api({action:'split',text:v});
+    if(d&&Array.isArray(d.foods)){foods=d.foods.map(x=>String(x).trim()).filter(Boolean).slice(0,12);unsure=Array.isArray(d.unsure)?d.unsure.slice(0,4):[];if(!foods.length&&!unsure.length)foods=[v]}
+   }
+  }catch(e){}
+  foods.forEach(f=>{if(!state.typed.includes(f))state.typed.push(f)});
+  drawTyped();check();showWarn(unsure,v);
+ })();
+ const all=(adding?adding.then(()=>job):job).finally(()=>{if(adding===all)adding=null});adding=all;
+ return all}
+function drawTyped(){const a=document.getElementById('added');a.replaceChildren();state.typed.forEach((t,k)=>{const s=h('span',null,t);const b=h('button',null,'×');b.setAttribute('aria-label','Remove');b.onclick=()=>{state.typed.splice(k,1);drawTyped();check()};s.appendChild(b);a.appendChild(s)})}
+const SAMPLES=[
+ {name:"Cheesy bean jacket",needs:["Microwave"],time:"15 mins",protein:false,ing:["1 potato per person","Half a tin of baked beans per person","A handful of grated cheese, if you have it"],steps:["Wash the potato and prick it all over with a fork.","Microwave on high for 5 minutes, turn it over, then 4 to 5 minutes more until soft in the middle.","Heat the beans for 1 to 2 minutes, stirring halfway, until piping hot.","Split the potato, add the beans and cheese, and eat."]},
+ {name:"Oven baked bean jacket",needs:["Oven","Air fryer"],time:"70 mins",protein:false,ing:["1 potato per person","Half a tin of baked beans per person","A handful of grated cheese, if you have it"],steps:["Wash the potato and prick it all over with a fork.","Bake at 200°C fan for about 1 hour, or in the air fryer at 190°C for 40 to 45 minutes, until soft in the middle.","For the last 15 minutes, heat the beans in a small covered ovenproof dish, stirring once, until piping hot.","Split the potato, add the beans and cheese, and eat."]},
+ {name:"Egg fried rice",needs:["Hob"],time:"20 mins",protein:true,ing:["75g rice per person","2 eggs per person","A handful of frozen veg","1 tablespoon oil","Soy sauce, if you have it"],steps:["Cook the rice and use it straight away; don't keep it warm for later.","Heat the oil in a pan and cook the frozen veg for 3 minutes.","Push the veg to one side, crack in the eggs and stir until fully set.","Add the rice and soy sauce and stir until everything is piping hot."]},
+ {name:"Tuna and tomato pasta",needs:["Hob"],time:"15 mins",protein:true,ing:["75g pasta per person","Half a tin of tuna per person","Half a tin of tomatoes per person","Mixed herbs, if you have them"],steps:["Boil the pasta in salted water for about 10 minutes.","Meanwhile, heat the tomatoes in a small pan with the herbs.","Stir in the tuna and heat until piping hot.","Drain the pasta and mix it in."]},
+ {name:"Savoury kettle oats",needs:["Kettle"],time:"5 mins",protein:false,ing:["50g oats per person","Boiling water","A pinch of crumbled stock cube","A few spoonfuls of tinned veg, drained"],steps:["Put the oats and stock in a bowl.","Pour over just enough boiling water to cover.","Leave for 3 minutes, then stir in the tinned veg.","Season and eat warm."]},
+ {sweet:true,name:"Banana mug cake",needs:["Microwave"],time:"5 mins",protein:false,makes:1,what:"mug cake",ing:[{amount:1,unit:"",item:"ripe banana"},{amount:1,unit:"",item:"egg"},{amount:2,unit:"tbsp",item:"self-raising flour"},{amount:1,unit:"tbsp",item:"sugar"},{amount:1,unit:"tbsp",item:"milk"}],steps:["Mash the banana in a big mug.","Beat in the egg, then stir in the flour, sugar and milk.","Microwave on high for about 2 minutes, until risen and firm on top.","Leave it to stand for 2 minutes. It will be very hot."]},
+ {sweet:true,name:"Banana oat cookies",needs:["Oven","Air fryer"],time:"20 mins",protein:false,makes:8,what:"cookies",ing:[{amount:2,unit:"",item:"ripe bananas"},{amount:100,unit:"g",item:"oats"},{amount:null,unit:"",item:"A handful of raisins or chocolate, if you have them"}],steps:["Heat the oven to 180°C fan, or the air fryer to 170°C.","Mash the bananas, then stir in the oats and raisins.","Spoon small blobs onto a lined tray and flatten them a little.","Bake for 12 to 15 minutes until golden.","Leave to cool for 5 minutes before eating."]}
+];
+let ctl=null;
+const API='https://jeanheqnskutuxpnyckd.supabase.co/functions/v1/cook';
+function phoneId(){try{let i=localStorage.getItem('noshnosh-id');if(!i){i=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('noshnosh-id',i)}return i}catch(e){return 'nostore'}}
+async function api(body,signal){
+ let r;
+ try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-phone':phoneId()},body:JSON.stringify(body),signal})}
+ catch(e){const x=new Error('net');x.code=(signal&&signal.aborted)?'cancelled':'offline';throw x}
+ let d=null;try{d=await r.json()}catch(e){}
+ if(!r.ok){const x=new Error('api');x.code=(d&&d.error)||'http';throw x}
+ return d}
+const MSG={limit_phone:"You've used all your goes for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}",limit_all:"noshnosh is very busy today. Your saved recipes still work. Try again tomorrow.",off:"noshnosh is having a little rest. Your saved recipes still work. Please try again later.",other:"Sorry, that didn't work. Check your signal, then try again."};
+function showLeft(n){const p=document.getElementById('left');if(typeof n!=='number'||n>3){p.hidden=true;return}p.hidden=false;p.textContent=n<=0?"That was your last go for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}":"You've got "+n+(n===1?' go':' goes')+' left today.'}
+function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function listOf(tag,items){const l=h(tag);(Array.isArray(items)?items:[]).forEach(x=>l.appendChild(h('li',null,String(x))));return l}
+function setBanner(t){const b=document.getElementById('demo');b.hidden=!t;if(t)b.textContent=t}
+function fmtQty(x){const w=Math.floor(x+1e-9),f=x-w;let fr='';if(f>=.875)return String(w+1);if(f>=.625)fr='¾';else if(f>=.375)fr='½';else if(f>=.125)fr='¼';return (w||!fr?String(w):'')+fr}
+function ingLine(o,k){
+ if(typeof o==='string')return o;
+ const it=String(o.item||'');if(o.amount==null||isNaN(Number(o.amount)))return it;
+ let a=Number(o.amount)*k,u=String(o.unit||'');
+ if(u==='g'||u==='ml')a=Math.max(5,Math.round(a/5)*5);else if(u==='tsp'||u==='tbsp')a=Math.max(.25,Math.round(a*4)/4);else a=Math.max(.5,Math.round(a*2)/2);
+ if(u==='tin'&&a>1)u='tins';
+ return fmtQty(a)+(u?(u==='g'||u==='ml'?'':' ')+u:'')+' '+it}
+function fillIng(ul,list,base,n){ul.replaceChildren();(Array.isArray(list)?list:[]).forEach(o=>ul.appendChild(h('li',null,ingLine(o,n/base))))}
+function recipeCard(r,saved){
+ const c=h('div','card'),top=h('div','top'),body=h('div','body');
+ const structured=Array.isArray(r.ingredients)&&r.ingredients.some(x=>x&&typeof x==='object');let curN=null,curK=null;
+ if(r.protein===true||r.nuts===true){if(r.protein===true)top.appendChild(h('span','badge','Higher protein'));if(r.nuts===true)top.appendChild(h('span','badge nuts','Contains nuts'));top.appendChild(document.createElement('br'))}
+ top.appendChild(h('h2',null,String(r.name||'Recipe')));
+ const bits=[];
+ if(Array.isArray(r.appliances)&&r.appliances.length)bits.push(r.appliances.join(' · '));
+ if(!structured)bits.push('Serves '+(Number(r.serves)||state.people));
+ if(Number(r.minutes))bits.push(Number(r.minutes)+' mins');
+ top.appendChild(h('p','meta',bits.join(' · ')));
+ body.appendChild(h('h3',null,"You'll need"));
+ if(structured&&Number(r.makes)>0){
+  const mk=Number(r.makes),ks=[.5,1,2].filter(k=>Number.isInteger(mk*k)&&mk*k>=1);let i=Math.max(0,ks.indexOf(Number(r._k)||1));
+  const row=h('div','serv'),minus=h('button',null,'−'),plus=h('button',null,'+'),num=h('b',null,''),more=h('p','more','');
+  minus.setAttribute('aria-label','Smaller batch');plus.setAttribute('aria-label','Bigger batch');
+  row.appendChild(h('span',null,'Makes'));row.appendChild(minus);row.appendChild(num);row.appendChild(plus);row.appendChild(h('span',null,String(r.what||'')));
+  const ul=h('ul');
+  const upd=()=>{const k=ks[i];curK=k;num.textContent=String(mk*k);minus.disabled=i<=0;plus.disabled=i>=ks.length-1;fillIng(ul,r.ingredients,1,k);more.hidden=k<=1;more.textContent='A bigger batch may need a few more minutes. Check it is cooked all the way through.'};
+  minus.onclick=()=>{if(i>0){i--;upd()}};plus.onclick=()=>{if(i<ks.length-1){i++;upd()}};upd();
+  body.appendChild(row);body.appendChild(more);body.appendChild(ul);
+ }else if(structured){
+  const base=Math.max(1,Number(r.serves)||state.people);let n=Math.min(8,Math.max(1,Number(r._n)||base));
+  const row=h('div','serv'),minus=h('button',null,'−'),plus=h('button',null,'+'),num=h('b',null,String(n)),more=h('p','more','');more.hidden=true;
+  minus.setAttribute('aria-label','Fewer people');plus.setAttribute('aria-label','More people');
+  row.appendChild(h('span',null,'Cooking for'));row.appendChild(minus);row.appendChild(num);row.appendChild(plus);row.appendChild(h('span',null,n===1?'person':'people'));
+  const ul=h('ul');fillIng(ul,r.ingredients,base,n);
+  const upd=()=>{curN=n;num.textContent=String(n);row.lastChild.textContent=n===1?'person':'people';minus.disabled=n<=1;plus.disabled=n>=8;fillIng(ul,r.ingredients,base,n);more.hidden=n<=base;more.textContent='More food can take longer. Cook it until it is piping hot all the way through.'};
+  minus.onclick=()=>{if(n>1){n--;upd()}};plus.onclick=()=>{if(n<8){n++;upd()}};upd();
+  body.appendChild(row);body.appendChild(more);body.appendChild(ul);
+ }else body.appendChild(listOf('ul',r.ingredients));
+ body.appendChild(h('h3',null,'How to make it'));body.appendChild(listOf('ol',r.steps));
+ if(r.twist)body.appendChild(h('p','twist','🎄 Make it more Christmassy: '+String(r.twist)));
+ body.appendChild(h('p','allergen','Check the labels for allergens before you cook.'));
+ const sb=h('button','savebtn');
+ if(!r._id)r._id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ const isSaved=()=>loadSaved().some(x=>x._id===r._id);
+ const paint=()=>{sb.classList.toggle('on',!saved&&isSaved());sb.textContent=saved?'Remove from saved':(isSaved()?'♥ Saved':'♡ Save this recipe')};
+ sb.onclick=()=>{
+  let l=loadSaved();
+  if(saved||isSaved()){l=l.filter(x=>x._id!==r._id)}
+  else{const copy=JSON.parse(JSON.stringify(r));if(curN)copy._n=curN;if(curK)copy._k=curK;l.unshift(copy)}
+  if(!storeSaved(l)){sb.textContent="Can't save on this phone";return}
+  updSavedBtn();if(saved){showSaved()}else paint()};
+ paint();body.appendChild(sb);
+ if(saved&&structured&&!r.makes)body.appendChild(variationBox(r,()=>curN));
+ c.appendChild(top);c.appendChild(body);return c}
+function variationBox(r,getN){
+ const box=h('div','var');box.appendChild(h('h3',null,'Want to change it?'));
+ const ta=h('textarea');ta.rows=2;ta.placeholder='e.g. I have potatoes now, no beans';
+ const go=h('button','btn3','Make a new version'),out=h('div');
+ const reset=()=>{go.disabled=false;go.textContent='Make a new version'};
+ go.onclick=async()=>{
+  const t=ta.value.trim();if(!t)return;
+  go.disabled=true;go.textContent='Working on it…';out.replaceChildren();
+  const base=JSON.parse(JSON.stringify(r));delete base._id;delete base._n;
+  try{
+   const d=await api({action:'vary',recipe:base,change:t,people:getN()||state.people});
+   out.replaceChildren();
+   if(d&&d.note)out.appendChild(h('p','kind',String(d.note)));
+   const nr=d&&Array.isArray(d.recipes)?d.recipes[0]:null;
+   if(nr){out.appendChild(h('p','kind','Here is your new version. Your original is still saved. Tap Save to keep this one too.'));out.appendChild(recipeCard(nr))}
+   else if(!(d&&d.note))out.appendChild(h('p','kind','Sorry, no recipe came back. Please try again.'));
+   if(d&&typeof d.left==='number'&&d.left<=3)out.appendChild(h('p','left',d.left<=0?MSG.limit_phone.replace("You've used all your goes","That was your last go"):"You've got "+d.left+(d.left===1?' go':' goes')+' left today.'));
+  }catch(e){
+   out.replaceChildren(h('p','kind',MSG[e.code]||MSG.other))}
+  reset()};
+ box.appendChild(ta);box.appendChild(go);box.appendChild(out);return box}
+function loadSaved(){try{const l=JSON.parse(localStorage.getItem('noshnosh-saved')||'[]');return Array.isArray(l)?l:[]}catch(e){return []}}
+function storeSaved(l){try{localStorage.setItem('noshnosh-saved',JSON.stringify(l));return true}catch(e){return false}}
+function updSavedBtn(){const l=loadSaved(),b=document.getElementById('savedBtn');b.hidden=!l.length;b.textContent='My saved recipes ('+l.length+')'}
+function showSaved(openId){
+ const l=loadSaved(),box=document.getElementById('savedCards'),back=document.getElementById('savedBack'),hd=document.getElementById('savedH');
+ box.replaceChildren();
+ const one=openId?l.find(x=>x._id===openId):null;
+ if(one){
+  hd.hidden=true;back.textContent='‹ All saved recipes';back.onclick=()=>showSaved();
+  box.appendChild(recipeCard(one,true));document.getElementById('savedEmpty').hidden=true;go('saved');return}
+ hd.hidden=false;back.textContent='‹ Home';back.onclick=()=>go('start');
+ l.forEach(x=>{
+  const b=h('button','srow'),t=h('span','nm',String(x.name||'Recipe'));
+  const bits=[];if(Number(x.makes))bits.push('Makes '+Number(x.makes)+(x.what?' '+String(x.what):''));if(x.protein===true)bits.push('Higher protein');if(Number(x.minutes))bits.push(Number(x.minutes)+' mins');
+  if(bits.length)t.appendChild(h('span','mt',bits.join(' · ')));
+  b.appendChild(t);b.appendChild(h('span','go','›'));b.onclick=()=>showSaved(x._id);box.appendChild(b)});
+ document.getElementById('savedEmpty').hidden=l.length>0;go('saved')}
+function showReal(d){
+ const cards=document.getElementById('cards');cards.replaceChildren();setBanner(null);
+ const u=document.getElementById('understood');u.replaceChildren();
+ if(d&&Array.isArray(d.understood)&&d.understood.length){u.appendChild(h('span','lab','We understood:'));d.understood.forEach(x=>u.appendChild(h('span','pill',String(x))))}
+ const recipes=d&&Array.isArray(d.recipes)?d.recipes.slice(0,3):[];
+ if(d&&d.note)cards.appendChild(h('p','kind',String(d.note)));
+ recipes.forEach(r=>cards.appendChild(recipeCard(r)));
+ if(!recipes.length&&!(d&&d.note))cards.appendChild(h('p','kind','Sorry, no recipe came back. Please try again.'));
+ showLeft(d&&d.left);go('recipes')}
+function showSamples(msg){
+ const apps=[...state.app];let picks=SAMPLES.filter(r=>!!r.sweet===(state.mode==='sweet')&&r.needs.some(n=>apps.includes(n)));picks.sort((a,b)=>b.protein-a.protein);picks=picks.slice(0,3);
+ const cards=document.getElementById('cards');cards.replaceChildren();document.getElementById('understood').replaceChildren();setBanner(msg);showLeft(null);
+ picks.forEach(r=>cards.appendChild(recipeCard(r.makes?{name:r.name,appliances:r.needs.filter(n=>apps.includes(n)),makes:r.makes,what:r.what,minutes:parseInt(r.time,10),ingredients:r.ing,steps:r.steps}:{name:r.name,protein:r.protein,appliances:r.needs.filter(n=>apps.includes(n)),serves:state.people,minutes:parseInt(r.time,10),ingredients:r.ing,steps:r.steps})));
+ if(!picks.length)cards.appendChild(h('p','kind','No sample recipe for that combination.'));
+ go('recipes')}
+function showError(code){
+ if(code==='offline'){showSamples("We couldn't reach noshnosh, so these are sample recipes. Check your signal, then try again.");return}
+ const cards=document.getElementById('cards');cards.replaceChildren();document.getElementById('understood').replaceChildren();setBanner(null);showLeft(null);
+ cards.appendChild(h('p','kind',MSG[code]||MSG.other));
+ if(!MSG[code]){const b=h('button','btn','Try again');b.onclick=()=>cook();cards.appendChild(b)}
+ go('recipes')}
+function cancelCook(){if(ctl)ctl.abort();go('ingredients')}
+async function cook(){
+ await addTyped();go('loading');
+ ctl=new AbortController();const my=ctl;
+ try{const d=await api({action:'cook',mode:state.mode,appliances:[...state.app],people:state.people,foods:[...state.food],extras:[...state.extra],typed:state.typed},my.signal);if(!my.signal.aborted)showReal(d)}
+ catch(e){if(my.signal.aborted||e.code==='cancelled')return;showError(e.code)}}
+function restart(){document.getElementById('typed').value='';document.getElementById('warn').hidden=true;state.app.clear();state.food.clear();state.extra.clear();state.typed=[];state.people=1;document.getElementById('pplN').textContent=1;document.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));drawTyped();check();go('start')}
+updSavedBtn();
+// Add to Home Screen hint, shown until dismissed
+let installEvt=null;
+function standalone(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function hintDone(){try{localStorage.setItem('noshnosh-hint','1')}catch(e){}document.getElementById('hint').hidden=true}
+function showHint(){
+ let seen=false;try{seen=localStorage.getItem('noshnosh-hint')==='1'}catch(e){}
+ if(seen||standalone())return;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const box=document.getElementById('hint');box.replaceChildren();
+ if(ios)box.appendChild(h('div',null,"Keep noshnosh on your phone: tap the Share button, then \u201cAdd to Home Screen\u201d. Do it before you save recipes, so they stay with the app."));
+ else if(installEvt){box.appendChild(h('div',null,'Keep noshnosh on your phone, like an app. Do it before you save recipes, so they stay with the app.'));const b=h('button','go','Add to my phone');b.onclick=async()=>{installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;hintDone()};box.appendChild(b)}
+ else return;
+ const x=h('button',null,'Got it');x.onclick=hintDone;box.appendChild(x);box.hidden=false}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;showHint()});
+window.addEventListener('appinstalled',hintDone);
+showHint();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
