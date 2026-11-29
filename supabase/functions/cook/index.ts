@@ -55,7 +55,7 @@ function cors(req: Request) {
   return {
     "Access-Control-Allow-Origin": ORIGINS.includes(o) ? o : ORIGINS[0],
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type, x-phone",
+    "Access-Control-Allow-Headers": "content-type, x-phone, x-new",
     "Vary": "Origin",
   };
 }
@@ -72,7 +72,13 @@ async function rpc(name: string, args: Record<string, unknown>) {
     body: JSON.stringify(args),
   });
   if (!r.ok) throw new Error("limits " + r.status + " " + (await r.text()).slice(0, 200));
-  return r.json();
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+// ---- Usage stats (counts only, kept for good, never IDs). Never blocks a recipe. ----
+async function stat(name: string, args: Record<string, unknown>) {
+  try { await rpc(name, args); } catch (e) { console.error("stats", e); }
 }
 
 // ---- Claude ----
@@ -201,15 +207,22 @@ Deno.serve(async (req) => {
     console.error(e);
     return reply(req, 503, { error: "busy" });
   }
-  if (left === -2) return reply(req, 429, { error: "limit_all" });
-  if (left < 0) return reply(req, 429, { error: "limit_phone" });
+  if (left === -2) { await stat("log_stat", { p_what: kind === "split" ? "limit_split" : "limit_all" }); return reply(req, 429, { error: "limit_all" }); }
+  if (left < 0) { await stat("log_stat", { p_what: kind === "split" ? "limit_split" : "limit_phone" }); return reply(req, 429, { error: "limit_phone" }); }
 
   try {
     const data = kind === "split" ? await claude(SPLIT_MODEL, prompt, 400) : await claude(RECIPE_MODEL, prompt, 4000);
+    if (kind === "cook") {
+      const mode = action === "vary" ? "vary" : (["savoury", "sweet", "xmas"].includes(String(body.mode)) ? String(body.mode) : "savoury");
+      const made = Array.isArray((data as Record<string, unknown>)?.recipes) ? ((data as Record<string, unknown>).recipes as unknown[]).length : 0;
+      await stat("log_recipe", { p_mode: mode, p_new: req.headers.get("x-new") === "1" });
+      if (made) await stat("log_stat", { p_what: "made_recipes", p_n: made });
+    }
     return reply(req, 200, kind === "split" ? data : { ...data, left });
   } catch (e) {
     console.error(e);
     try { await rpc("give_back", { p_kind: kind, p_phone: phone }); } catch (_) { /* ignore */ }
+    if (kind === "cook") await stat("log_stat", { p_what: "failed" });
     return reply(req, 502, { error: "claude" });
   }
 });

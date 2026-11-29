@@ -265,13 +265,15 @@ const SAMPLES=[
 ];
 let ctl=null;
 const API='https://jeanheqnskutuxpnyckd.supabase.co/functions/v1/cook';
+function isNew(){try{return localStorage.getItem('noshnosh-counted')!=='1'}catch(e){return false}}
 function phoneId(){try{let i=localStorage.getItem('noshnosh-id');if(!i){i=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2));localStorage.setItem('noshnosh-id',i)}return i}catch(e){return 'nostore'}}
 async function api(body,signal){
  let r;
- try{r=await fetch(API,{method:'POST',headers:{'content-type':'application/json','x-phone':phoneId()},body:JSON.stringify(body),signal})}
+ try{r=await fetch(API,{method:'POST',headers:Object.assign({'content-type':'application/json','x-phone':phoneId()},isNew()?{'x-new':'1'}:{}),body:JSON.stringify(body),signal})}
  catch(e){const x=new Error('net');x.code=(signal&&signal.aborted)?'cancelled':'offline';throw x}
  let d=null;try{d=await r.json()}catch(e){}
  if(!r.ok){const x=new Error('api');x.code=(d&&d.error)||'http';throw x}
+ if(body&&(body.action==='cook'||body.action==='vary')){try{localStorage.setItem('noshnosh-counted','1')}catch(e){}}
  return d}
 const MSG={limit_phone:"You've used all your goes for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}",limit_all:"noshnosh is very busy today. Your saved recipes still work. Try again tomorrow.",off:"noshnosh is having a little rest. Your saved recipes still work. Please try again later.",other:"Sorry, that didn't work. Check your signal, then try again."};
 function showLeft(n){const p=document.getElementById('left');if(typeof n!=='number'||n>3){p.hidden=true;return}p.hidden=false;p.textContent=n<=0?"That was your last go for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}":"You've got "+n+(n===1?' go':' goes')+' left today.'}
