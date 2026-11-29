@@ -135,7 +135,7 @@ h1{color:var(--cherry);font-weight:900;font-size:34px;line-height:1.15;margin:8p
   <button class="btn" onclick="go('mode')">Let's cook</button>
   <button class="btn2" id="savedBtn" onclick="showSaved()" hidden>My saved recipes</button>
   <div class="hint" id="hint" hidden></div>
-  <button class="howto" id="howto" onclick="showHint(true)" hidden>How to keep noshnosh on your phone</button>
+  <button class="howto" id="howto" onclick="showHint(true)" hidden>How to keep noshnosh and your saved recipes on your phone</button>
   <p class="from">A free community project from the Launchpad Project</p>
 </section>
 <section id="saved" class="screen">
@@ -415,7 +415,7 @@ function showHint(force){
  const android=/android/i.test(ua),samsung=/SamsungBrowser/i.test(ua),inApp=/FBAN|FBAV|Instagram|; wv\)/i.test(ua);
  const box=document.getElementById('hint');box.replaceChildren();
  const steps=a=>{const l=h('ol');a.forEach(t=>l.appendChild(h('li',null,t)));box.appendChild(l)};
- box.appendChild(h('div',null,'Keep noshnosh on your phone, like an app. Do it before you save recipes, so they stay with the app.'));
+ box.appendChild(h('div',null,'Keep noshnosh on your phone, like an app, so you don\u2019t lose your saved recipes. Do it before you save any, so they stay with the app.'));
  if(ios)steps(['Tap the Share button (the square with an arrow pointing up).','Scroll down and tap \u201cAdd to Home Screen\u201d.','Tap \u201cAdd\u201d.']);
  else if(installEvt){const b=h('button','go','Add to my phone');b.onclick=async()=>{installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;hintDone()};box.appendChild(b);box.appendChild(h('p','small','Then tap \u201cInstall\u201d.'))}
  else if(inApp)steps(['Tap the three dots \u22ee at the top right.','Tap \u201cOpen in Chrome\u201d (or \u201cOpen in browser\u201d).','Then follow the steps you see there.']);
