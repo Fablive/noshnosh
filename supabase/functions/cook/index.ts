@@ -84,8 +84,76 @@ async function stat(name: string, args: Record<string, unknown>) {
 // ---- Claude ----
 // Claude answers through a "reply" tool, so the API hands back a ready-made object
 // instead of text we have to parse (a stray quote mark in a recipe used to break it).
-// If anything still goes wrong, it tries once more before giving up.
-async function claudeOnce(model: string, prompt: string, maxTokens: number) {
+// The tool now describes the exact shape we want (2.12.26), and every answer is checked
+// and tidied before it goes to the phone: an answer wrapped in an extra layer is
+// unwrapped, a recipe list sent as text is read, and a recipe with no steps is dropped.
+// If the answer still isn't usable, it tries once more before giving up.
+const INGREDIENT = { type: "object", properties: { amount: { type: ["number", "null"] }, unit: { type: "string" }, item: { type: "string" } }, required: ["amount", "unit", "item"] };
+const RECIPE = {
+  type: "object",
+  properties: {
+    name: { type: "string" }, protein: { type: "boolean" }, appliances: { type: "array", items: { type: "string" } },
+    serves: { type: "number" }, makes: { type: "number" }, what: { type: "string" }, minutes: { type: "number" },
+    nuts: { type: "boolean" }, twist: { type: "string" },
+    ingredients: { type: "array", items: INGREDIENT }, steps: { type: "array", items: { type: "string" } },
+  },
+  required: ["name", "appliances", "minutes", "ingredients", "steps"],
+};
+const SCHEMAS = {
+  cook: { type: "object", properties: { understood: { type: "array", items: { type: "string" } }, recipes: { type: "array", items: RECIPE }, note: { type: "string" } }, required: ["understood", "recipes", "note"] },
+  split: { type: "object", properties: { foods: { type: "array", items: { type: "string" } }, unsure: { type: "array", items: { type: "object", properties: { text: { type: "string" }, guess: { type: "string" } }, required: ["text", "guess"] } } }, required: ["foods", "unsure"] },
+};
+type Kind = keyof typeof SCHEMAS;
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
+
+// Trim stray spaces from key names (Claude once sent " steps").
+function trimKeys(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(trimKeys);
+  if (!isObj(v)) return v;
+  const o: Obj = {};
+  for (const [k, x] of Object.entries(v)) o[k.trim()] = trimKeys(x);
+  return o;
+}
+
+// Read a list that came back as text. Claude sometimes leaves a stray ,"  before the
+// closing }] (seen in testing 2.12.26), so try once more without it.
+function readList(t: string): unknown {
+  try { return JSON.parse(t); } catch { /* try the repair below */ }
+  return JSON.parse(t.replace(/,\s*"\s*(\}\s*\])\s*$/, "$1"));
+}
+
+// Make sure the answer is in the shape the phone expects, or throw so we try again.
+function tidy(raw: unknown, kind: Kind): Obj {
+  let d = trimKeys(raw);
+  const key = kind === "split" ? "foods" : "recipes";
+  // Unwrap an extra layer such as {"reply": {...}} or {"value": {...}}.
+  for (let i = 0; i < 3 && isObj(d) && !(key in d) && !("note" in d); i++) {
+    const inner = Object.values(d).find((x) => isObj(x) && (key in x || "note" in x));
+    if (!inner) break;
+    d = inner;
+  }
+  if (!isObj(d)) throw new Error("answer not an object");
+  // A list sent as text instead of a real list.
+  for (const k of [key, "understood", "unsure"]) {
+    if (typeof d[k] === "string") {
+      try { d[k] = readList(d[k] as string); } catch { throw new Error(k + " sent as unreadable text"); }
+    }
+  }
+  if (kind === "split") {
+    if (!Array.isArray(d.foods)) throw new Error("no foods list");
+    if (!Array.isArray(d.unsure)) d.unsure = [];
+    return d;
+  }
+  const recipes = (Array.isArray(d.recipes) ? d.recipes : []).filter((r) =>
+    isObj(r) && typeof r.name === "string" && r.name.trim() && Array.isArray(r.steps) && r.steps.length && Array.isArray(r.ingredients) && r.ingredients.length
+  );
+  const note = typeof d.note === "string" ? d.note : "";
+  if (!recipes.length && !note.trim()) throw new Error("no usable recipe and no note");
+  return { ...d, recipes, note, understood: Array.isArray(d.understood) ? d.understood : [] };
+}
+
+async function claudeOnce(model: string, prompt: string, maxTokens: number, kind: Kind) {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) throw new Error("no key");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -93,24 +161,25 @@ async function claudeOnce(model: string, prompt: string, maxTokens: number) {
     headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
       model, max_tokens: maxTokens,
-      tools: [{ name: "reply", description: "Send your answer, in exactly the JSON shape the instructions describe.", input_schema: { type: "object" } }],
+      tools: [{ name: "reply", description: "Send your answer. Put the fields directly at the top level, exactly as the instructions describe: no extra wrapper object, and lists as real lists, not text.", input_schema: SCHEMAS[kind] }],
       tool_choice: { type: "auto" },
       messages: [{ role: "user", content: prompt + "\n\nSend your answer using the reply tool." }],
     }),
   });
   if (!r.ok) throw new Error("claude " + r.status + " " + (await r.text()).slice(0, 300));
   const d = await r.json();
+  if (d.stop_reason === "max_tokens") throw new Error("answer cut off (max_tokens)");
   const used = (d.content || []).find((c: { type: string; name?: string }) => c.type === "tool_use" && c.name === "reply");
-  if (used && used.input && typeof used.input === "object" && Object.keys(used.input).length) return used.input;
+  if (used && isObj(used.input) && Object.keys(used.input).length) return tidy(used.input, kind);
   const text = (d.content || []).filter((c: { type: string }) => c.type === "text").map((c: { text: string }) => c.text).join("");
   const a = text.indexOf("{"), b = text.lastIndexOf("}");
   if (a < 0 || b < a) throw new Error("no json (stop: " + d.stop_reason + ")");
-  return JSON.parse(text.slice(a, b + 1));
+  return tidy(JSON.parse(text.slice(a, b + 1)), kind);
 }
 
-async function claude(model: string, prompt: string, maxTokens: number) {
-  try { return await claudeOnce(model, prompt, maxTokens); }
-  catch (e) { console.error("first try failed, trying again:", e); return await claudeOnce(model, prompt, maxTokens); }
+async function claude(model: string, prompt: string, maxTokens: number, kind: Kind) {
+  try { return await claudeOnce(model, prompt, maxTokens, kind); }
+  catch (e) { console.error("first try failed, trying again:", e); return await claudeOnce(model, prompt, maxTokens, kind); }
 }
 
 // ---- Building the prompts from the checked order form ----
@@ -211,7 +280,7 @@ Deno.serve(async (req) => {
   if (left < 0) { await stat("log_stat", { p_what: kind === "split" ? "limit_split" : "limit_phone" }); return reply(req, 429, { error: "limit_phone" }); }
 
   try {
-    const data = kind === "split" ? await claude(SPLIT_MODEL, prompt, 400) : await claude(RECIPE_MODEL, prompt, 4000);
+    const data = kind === "split" ? await claude(SPLIT_MODEL, prompt, 600, "split") : await claude(RECIPE_MODEL, prompt, 6000, "cook");
     if (kind === "cook") {
       const mode = action === "vary" ? "vary" : (["savoury", "sweet", "xmas"].includes(String(body.mode)) ? String(body.mode) : "savoury");
       const made = Array.isArray((data as Record<string, unknown>)?.recipes) ? ((data as Record<string, unknown>).recipes as unknown[]).length : 0;
