@@ -194,13 +194,14 @@ h1{color:var(--cherry);font-weight:900;font-size:34px;line-height:1.15;margin:8p
 </section>
 
 <script>
-const APPLIANCES=[["Hob","🍳"],["Microwave","⚡"],["Oven","🔥"],["Air fryer","💨"],["Kettle","☕"]];
+const APPLIANCES=[["Hob","🍳"],["Microwave","⚡"],["Oven","🔥"],["Air fryer","💨"],["Kettle","☕"],["Slow cooker","🥘"]];
 const FOODS=[["Rice","🍚"],["Pasta","🍝"],["Eggs","🥚"],["Potatoes","🥔"],["Baked beans","🥫"],["Beans","🫘"],["Onions","🧅"],["Bread","🍞"],["Tinned toms","🥫"],["Tuna","🐟"],["Cheese","🧀"],["Milk","🥛"],["Frozen veg","🥦"],["Tinned veg","🥫"]];
 const MOUND=(c,d,h)=>`<svg viewBox='0 8 64 64' width='56' height='56' aria-hidden='true'><ellipse cx='32' cy='52' rx='27' ry='7' fill='${d}' stroke='#3B1F3A' stroke-width='2.5'/><path d='M9 51 C19 49 25 40 28 29 C30 21 34 21 36 29 C39 40 45 49 55 51 C45 56 19 56 9 51 Z' fill='${c}' stroke='#3B1F3A' stroke-width='2.5' stroke-linejoin='round'/><path d='M29 31 C31 25 33 25 34 31 C35 36 33 40 30 42 C28 38 28 34 29 31 Z' fill='${h}'/></svg>`;
 const EXTRAS=[["Curry",MOUND('#E89B16','#B9760F','#F6C453')],["Chilli","🌶️"],["Pepper",MOUND('#5B4B44','#33292A','#8A7A72')],["Stock","🍲"],["Herbs","🌿"],["Lemon","🍋"],["Soy","🥢"],["Garlic","🧄"]];
 const FESTIVE=true; // set to false after Christmas to hide the Christmassy button
 const SWEET_FOODS=[["Plain flour","🌾"],["SR flour","🌾"],["Sugar","🍬"],["Butter","🧈"],["Eggs","🥚"],["Milk","🥛"],["Oats","🥣"],["Bananas","🍌"],["Apples","🍎"],["Chocolate","🍫"],["Cocoa",MOUND('#6B3E26','#4A2A1A','#8C5A3C')],["Jam","🍓"],["Raisins","🍇"],["Rice","🍚"],["Baking powder",MOUND('#F4F1EA','#D9D3C7','#FFFFFF')],["Baking soda",MOUND('#F4F1EA','#D9D3C7','#FFFFFF')]];
 const SWEET_EXTRAS=[["Cinnamon",MOUND('#B5652B','#8A4A1E','#D08A4E')],["Mixed spice",MOUND('#8B5A2B','#5E3B1C','#B07A45')],["Vanilla","🍦"],["Honey","🐝"],["Lemon","🍋"],["Yoghurt","🥄"],["Custard","🍮"],["Syrup","🍯"]];
+function mins(n){n=Math.round(Number(n));if(n<90)return n+' mins';const h=Math.floor(n/60),m=n%60;return h+' hrs'+(m?' '+m+' mins':'')}
 const state={app:new Set(),food:new Set(),extra:new Set(),typed:[],people:1,mode:'savoury'};
 function chips(el,list,set,after){const g=document.getElementById(el);list.forEach(([n,e])=>{const b=document.createElement('button');b.className='chip';b.innerHTML='<span class="em">'+e+'</span><span>'+n+'</span>';b.onclick=()=>{set.has(n)?set.delete(n):set.add(n);b.classList.toggle('on');after()};g.appendChild(b)})}
 function check(){document.getElementById('appNext').disabled=state.app.size===0;document.getElementById('foodNext').disabled=(state.food.size+state.typed.length+(document.getElementById('typed').value.trim()?1:0))===0}
@@ -209,7 +210,7 @@ function buildFood(){const sw=state.mode==='sweet';document.getElementById('food
 function pickMode(m){
  if(state.mode!==m){const was=state.mode==='sweet';state.mode=m;if(was!==(m==='sweet')){buildFood();state.typed=[];drawTyped();document.getElementById('typed').value='';document.getElementById('warn').hidden=true;check()}}
  const sw=m==='sweet';
- document.getElementById('appSub').textContent=sw?'Tap everything you have. Sweet treats need an oven, air fryer, microwave or hob.':'Tap everything you have.';
+ document.getElementById('appSub').textContent=sw?'Tap everything you have. Sweet treats need an oven, air fryer, microwave, hob or slow cooker.':'Tap everything you have.';
  document.getElementById('pplLab').hidden=sw;document.getElementById('pplRow').hidden=sw;
  document.getElementById('foodH').textContent=sw?'What have you got for baking?':'What food have you got?';
  document.getElementById('typed').placeholder=sw?'What else? Nuts, coconut, golden syrup…':'What else? Peas, mince, chicken…';
@@ -217,7 +218,7 @@ function pickMode(m){
  go('appliances')}
 buildFood();document.getElementById('xmasBtn').hidden=!FESTIVE;
 function go(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');document.body.classList.toggle('start',id==='start');if(id==='start')updSavedBtn();window.scrollTo(0,0);fitAll()}
-function fitGrid(g){let s=34;g.style.setProperty('--fs',s+'px');while(s>16&&[...g.children].some(c=>c.scrollWidth>c.clientWidth+1)){s-=1;g.style.setProperty('--fs',s+'px')}}
+function fitGrid(g){let s=34;g.style.setProperty('--fs',s+'px');while(s>16&&[...g.children].some(c=>c.scrollWidth>c.clientWidth)){s-=1;g.style.setProperty('--fs',s+'px')}}
 function fitModes(){const s=[...document.querySelectorAll('.mode small')];let f=18;const set=()=>s.forEach(e=>e.style.fontSize=f+'px');set();while(f>12&&s.some(e=>e.scrollWidth>e.clientWidth+1)){f--;set()}}
 function fitAll(){if(document.getElementById('mode').classList.contains('on'))fitModes();document.querySelectorAll('.screen.on .grid').forEach(fitGrid);if(document.getElementById('ingredients').classList.contains('on')){const f=document.getElementById('foodGrid'),x=document.getElementById('extraGrid'),s=Math.min(parseFloat(f.style.getPropertyValue('--fs'))||34,parseFloat(x.style.getPropertyValue('--fs'))||34);f.style.setProperty('--fs',s+'px');x.style.setProperty('--fs',s+'px');document.getElementById('ingredients').style.setProperty('--fs',s+'px')}}
 window.addEventListener('resize',fitAll);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitAll);
@@ -259,6 +260,7 @@ const SAMPLES=[
  {name:"Oven baked bean jacket",needs:["Oven","Air fryer"],time:"70 mins",protein:false,ing:["1 potato per person","Half a tin of baked beans per person","A handful of grated cheese, if you have it"],steps:["Wash the potato and prick it all over with a fork.","Bake at 200°C fan for about 1 hour, or in the air fryer at 190°C for 40 to 45 minutes, until soft in the middle.","For the last 15 minutes, heat the beans in a small covered ovenproof dish, stirring once, until piping hot.","Split the potato, add the beans and cheese, and eat."]},
  {name:"Egg fried rice",needs:["Hob"],time:"20 mins",protein:true,ing:["75g rice per person","2 eggs per person","A handful of frozen veg","1 tablespoon oil","Soy sauce, if you have it"],steps:["Cook the rice and use it straight away; don't keep it warm for later.","Heat the oil in a pan and cook the frozen veg for 3 minutes.","Push the veg to one side, crack in the eggs and stir until fully set.","Add the rice and soy sauce and stir until everything is piping hot."]},
  {name:"Tuna and tomato pasta",needs:["Hob"],time:"15 mins",protein:true,ing:["75g pasta per person","Half a tin of tuna per person","Half a tin of tomatoes per person","Mixed herbs, if you have them"],steps:["Boil the pasta in salted water for about 10 minutes.","Meanwhile, heat the tomatoes in a small pan with the herbs.","Stir in the tuna and heat until piping hot.","Drain the pasta and mix it in."]},
+ {name:"Slow cooker bean and potato stew",needs:["Slow cooker"],time:"360 mins",protein:false,ing:["1 potato per person","Half a tin of baked beans per person","Half a tin of tomatoes per person","Half an onion per person, if you have one","A pinch of crumbled stock cube"],steps:["Peel and chop the potato and onion into small chunks.","Put them in the slow cooker with the beans, tomatoes and stock, and stir.","Add a splash of water so the potato is just covered.","Put the lid on and cook on low for 6 to 7 hours, or high for 3 to 4 hours.","Keep the lid on while it cooks.","It is ready when the potato is soft all the way through and the stew is piping hot."]},
  {name:"Savoury kettle oats",needs:["Kettle"],time:"5 mins",protein:false,ing:["50g oats per person","Boiling water","A pinch of crumbled stock cube","A few spoonfuls of tinned veg, drained"],steps:["Put the oats and stock in a bowl.","Pour over just enough boiling water to cover.","Leave for 3 minutes, then stir in the tinned veg.","Season and eat warm."]},
  {sweet:true,name:"Banana mug cake",needs:["Microwave"],time:"5 mins",protein:false,makes:1,what:"mug cake",ing:[{amount:1,unit:"",item:"ripe banana"},{amount:1,unit:"",item:"egg"},{amount:2,unit:"tbsp",item:"self-raising flour"},{amount:1,unit:"tbsp",item:"sugar"},{amount:1,unit:"tbsp",item:"milk"}],steps:["Mash the banana in a big mug.","Beat in the egg, then stir in the flour, sugar and milk.","Microwave on high for about 2 minutes, until risen and firm on top.","Leave it to stand for 2 minutes. It will be very hot."]},
  {sweet:true,name:"Banana oat cookies",needs:["Oven","Air fryer"],time:"20 mins",protein:false,makes:8,what:"cookies",ing:[{amount:2,unit:"",item:"ripe bananas"},{amount:100,unit:"g",item:"oats"},{amount:null,unit:"",item:"A handful of raisins or chocolate, if you have them"}],steps:["Heat the oven to 180°C fan, or the air fryer to 170°C.","Mash the bananas, then stir in the oats and raisins.","Spoon small blobs onto a lined tray and flatten them a little.","Bake for 12 to 15 minutes until golden.","Leave to cool for 5 minutes before eating."]}
@@ -297,7 +299,7 @@ function recipeCard(r,saved){
  const bits=[];
  if(Array.isArray(r.appliances)&&r.appliances.length)bits.push(r.appliances.join(' · '));
  if(!structured)bits.push('Serves '+(Number(r.serves)||state.people));
- if(Number(r.minutes))bits.push(Number(r.minutes)+' mins');
+ if(Number(r.minutes))bits.push(mins(r.minutes));
  top.appendChild(h('p','meta',bits.join(' · ')));
  body.appendChild(h('h3',null,"You'll need"));
  if(structured&&Number(r.makes)>0){
@@ -369,7 +371,7 @@ function showSaved(openId){
  hd.hidden=false;back.textContent='‹ Home';back.onclick=()=>go('start');
  l.forEach(x=>{
   const b=h('button','srow'),t=h('span','nm',String(x.name||'Recipe'));
-  const bits=[];if(Number(x.makes))bits.push('Makes '+Number(x.makes)+(x.what?' '+String(x.what):''));if(x.protein===true)bits.push('Higher protein');if(Number(x.minutes))bits.push(Number(x.minutes)+' mins');
+  const bits=[];if(Number(x.makes))bits.push('Makes '+Number(x.makes)+(x.what?' '+String(x.what):''));if(x.protein===true)bits.push('Higher protein');if(Number(x.minutes))bits.push(mins(x.minutes));
   if(bits.length)t.appendChild(h('span','mt',bits.join(' · ')));
   b.appendChild(t);b.appendChild(h('span','go','›'));b.onclick=()=>showSaved(x._id);box.appendChild(b)});
  document.getElementById('savedEmpty').hidden=l.length>0;go('saved')}

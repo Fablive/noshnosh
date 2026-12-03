@@ -22,7 +22,7 @@ const ORIGINS = [
 ];
 
 // ---- The fixed lists the phone can choose from ----
-const APPLIANCES = ["Hob", "Microwave", "Oven", "Air fryer", "Kettle"];
+const APPLIANCES = ["Hob", "Microwave", "Oven", "Air fryer", "Slow cooker", "Kettle"];
 const FOODS = ["Rice", "Pasta", "Eggs", "Potatoes", "Baked beans", "Beans", "Onions", "Bread", "Tinned toms", "Tuna", "Cheese", "Milk", "Frozen veg", "Tinned veg"];
 const EXTRAS = ["Curry", "Chilli", "Pepper", "Stock", "Herbs", "Lemon", "Soy", "Garlic"];
 const SWEET_FOODS = ["Plain flour", "SR flour", "Sugar", "Butter", "Eggs", "Milk", "Oats", "Bananas", "Apples", "Chocolate", "Cocoa", "Jam", "Raisins", "Rice", "Baking powder", "Baking soda"];
@@ -208,7 +208,7 @@ function cleanRecipe(r: unknown) {
     name: str(o.name, 80),
     appliances: pick(o.appliances, APPLIANCES),
     serves: int(o.serves, 1, 8, 1),
-    minutes: int(o.minutes, 1, 300, 20),
+    minutes: int(o.minutes, 1, 600, 20),
     ingredients: ings.map((x) => {
       const i = (x && typeof x === "object" ? x : { item: x }) as Record<string, unknown>;
       const amt = Number(i.amount);
