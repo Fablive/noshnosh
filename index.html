@@ -379,7 +379,7 @@ function showReal(d){
  const cards=document.getElementById('cards');cards.replaceChildren();setBanner(null);
  const u=document.getElementById('understood');u.replaceChildren();
  if(d&&Array.isArray(d.understood)&&d.understood.length){u.appendChild(h('span','lab','We understood:'));d.understood.forEach(x=>u.appendChild(h('span','pill',String(x))))}
- const recipes=d&&Array.isArray(d.recipes)?d.recipes.slice(0,3):[];
+ const recipes=(d&&Array.isArray(d.recipes)?d.recipes:[]).filter(r=>r&&Array.isArray(r.steps)&&r.steps.some(x=>String(x).trim())).slice(0,5);
  if(d&&d.note)cards.appendChild(h('p','kind',String(d.note)));
  recipes.forEach(r=>cards.appendChild(recipeCard(r)));
  if(!recipes.length&&!(d&&d.note))cards.appendChild(h('p','kind','Sorry, no recipe came back. Please try again.'));

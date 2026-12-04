@@ -1,6 +1,6 @@
 // noshnosh service worker. Bump VERSION whenever the app changes.
 // The page itself is fetched fresh when there's signal (so updates arrive), and comes from the cache when there isn't.
-const VERSION = 'nosh-8';
+const VERSION = 'nosh-9';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
   'fonts/nunito-latin-400-normal.woff2', 'fonts/nunito-latin-800-normal.woff2', 'fonts/nunito-latin-900-normal.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
