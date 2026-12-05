@@ -22,7 +22,7 @@ const ORIGINS = [
 ];
 
 // ---- The fixed lists the phone can choose from ----
-const APPLIANCES = ["Hob", "Microwave", "Oven", "Air fryer", "Slow cooker", "Kettle"];
+const APPLIANCES = ["Hob", "Microwave", "Oven", "Air fryer", "Grill", "Slow cooker", "Kettle", "Pressure cooker", "Toaster", "Blender"];
 const FOODS = ["Rice", "Pasta", "Eggs", "Potatoes", "Baked beans", "Beans", "Onions", "Bread", "Tinned toms", "Tuna", "Cheese", "Milk", "Frozen veg", "Tinned veg"];
 const EXTRAS = ["Curry", "Chilli", "Pepper", "Stock", "Herbs", "Lemon", "Soy", "Garlic"];
 const SWEET_FOODS = ["Plain flour", "SR flour", "Sugar", "Butter", "Eggs", "Milk", "Oats", "Bananas", "Apples", "Chocolate", "Cocoa", "Jam", "Raisins", "Rice", "Baking powder", "Baking soda"];
