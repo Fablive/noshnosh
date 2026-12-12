@@ -125,6 +125,7 @@ h1{color:var(--cherry);font-weight:900;font-size:34px;line-height:1.15;margin:8p
 .hint button.go{background:var(--pine);color:var(--white)}
 .left{font-size:20px;font-weight:800;color:var(--pine);margin:0 0 18px}
 .from{font-size:15px;font-weight:800;color:var(--pine);margin-top:22px}
+.from.free{margin-top:6px}
 </style>
 </head>
 <body>
@@ -137,6 +138,7 @@ h1{color:var(--cherry);font-weight:900;font-size:34px;line-height:1.15;margin:8p
   <div class="hint" id="hint" hidden></div>
   <button class="howto" id="howto" onclick="showHint(true)" hidden>How to keep noshnosh and your saved recipes on your phone</button>
   <p class="from">A free community project from the Launchpad Project</p>
+  <p class="from free">Free for everyone: 10 goes a day each.</p>
 </section>
 <section id="saved" class="screen">
   <button class="back" id="savedBack" onclick="go('start')">‹ Home</button>
@@ -280,8 +282,9 @@ async function api(body,signal){
  if(!r.ok){const x=new Error('api');x.code=(d&&d.error)||'http';throw x}
  if(body&&(body.action==='cook'||body.action==='vary')){try{localStorage.setItem('noshnosh-counted','1')}catch(e){}}
  return d}
-const MSG={limit_phone:"You've used all your goes for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}",limit_all:"noshnosh is very busy today. Your saved recipes still work. Try again tomorrow.",off:"noshnosh is having a little rest. Your saved recipes still work. Please try again later.",other:"Sorry, that didn't work. Check your signal, then try again."};
-function showLeft(n){const p=document.getElementById('left');if(typeof n!=='number'||n>3){p.hidden=true;return}p.hidden=false;p.textContent=n<=0?"That was your last go for today. Your saved recipes are still here. Come back tomorrow. \u{1F319}":"You've got "+n+(n===1?' go':' goes')+' left today.'}
+const MSG={limit_phone:"That was your last go for today. Your saved recipes are still here, and you get 10 fresh goes tomorrow. \u{1F319}",limit_all:"noshnosh is free, funded by donations \u2013 so we share a set number of recipes between everyone each day, and today they've all gone. Your saved recipes still work, and it starts again at midnight. \u{1F319}",off:"noshnosh is having a little rest. Your saved recipes still work. Please try again later.",other:"Sorry, that didn't work. Check your signal, then try again."};
+function showLeft(n){const p=document.getElementById('left');if(typeof n!=='number'||n>3){p.hidden=true;return}p.hidden=false;p.textContent=leftMsg(n)}
+function leftMsg(n){if(n<=0)return MSG.limit_phone;if(n===3)return "noshnosh is free, funded by donations. We keep a limit of 10 goes a day so that everyone can use it, and you've got 3 goes left today.";return "You've got "+n+(n===1?' go':' goes')+' left today.'}
 function h(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function listOf(tag,items){const l=h(tag);(Array.isArray(items)?items:[]).forEach(x=>l.appendChild(h('li',null,String(x))));return l}
 function setBanner(t){const b=document.getElementById('demo');b.hidden=!t;if(t)b.textContent=t}
@@ -356,7 +359,7 @@ function variationBox(r,getN){
    const nr=d&&Array.isArray(d.recipes)?d.recipes[0]:null;
    if(nr){out.appendChild(h('p','kind','Here is your new version. Your original is still saved. Tap Save to keep this one too.'));out.appendChild(recipeCard(nr))}
    else if(!(d&&d.note))out.appendChild(h('p','kind','Sorry, no recipe came back. Please try again.'));
-   if(d&&typeof d.left==='number'&&d.left<=3)out.appendChild(h('p','left',d.left<=0?MSG.limit_phone.replace("You've used all your goes","That was your last go"):"You've got "+d.left+(d.left===1?' go':' goes')+' left today.'));
+   if(d&&typeof d.left==='number'&&d.left<=3)out.appendChild(h('p','left',leftMsg(d.left)));
   }catch(e){
    out.replaceChildren(h('p','kind',MSG[e.code]||MSG.other))}
   reset()};

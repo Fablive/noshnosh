@@ -9,7 +9,7 @@ import { RULES, XMAS, SWEET_RULES, SPLIT } from "./prompts.ts";
 const RECIPE_MODEL = "claude-sonnet-5-5";
 const SPLIT_MODEL = "claude-haiku-5-5";
 const LIMITS = {
-  cook: { phone: 10, ip: 40, all: 100 },   // recipe goes per day (UK day)
+  cook: { phone: 10, ip: 100, all: 500 },  // recipe goes per day (UK day). Whole-app cap 500 (Fab, 12.12.26)
   split: { phone: 40, ip: 150, all: 600 }, // typed-word checks per day
 };
 const ORIGINS = [
@@ -31,7 +31,7 @@ const UNITS = ["g", "ml", "tbsp", "tsp", "tin", ""];
 
 // ---- Small helpers ----
 class Bad extends Error {}
-const str = (v: unknown, max: number) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, max);
+const str = (v: unknown, max: number) => String(v ?? "").replace(/[\x00-\x1f\x7f]/g, " ").trim().slice(0, max);
 function pick(list: unknown, allowed: string[], max = 30): string[] {
   if (!Array.isArray(list)) return [];
   return [...new Set(list.map((x) => String(x)).filter((x) => allowed.includes(x)))].slice(0, max);
